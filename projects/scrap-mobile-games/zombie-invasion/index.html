@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Zombie Invasion</title>
+<style>
+  :root { --bg:#14101c; --panel:#201a2e; --ink:#e8e3d8; --dim:#9a92b0; --green:#7fae4c; --gold:#c9a86a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family: system-ui, sans-serif; min-height:100%; touch-action: manipulation; }
+  header { position: sticky; top:0; background:var(--panel); padding:10px 14px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; z-index:2; }
+  header h1 { font-size:17px; margin:0; flex:1 1 100%; }
+  .stat { background:#14101c; border-radius:10px; padding:6px 12px; font-weight:600; font-size:14px; }
+  .stat b { color:var(--green); } .stat i { color:var(--gold); font-style:normal; }
+  nav { display:flex; gap:8px; padding:10px 14px 0; }
+  nav button, .btn { background:var(--panel); color:var(--ink); border:1px solid #3a3350;
+    border-radius:12px; padding:12px 14px; font-size:15px; font-weight:600; }
+  nav button.active { background:var(--green); color:#14101c; border-color:var(--green); }
+  main { padding:12px 14px 40px; }
+  .view { display:none; } .view.active { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .plot { background:var(--panel); border-radius:14px; padding:10px; min-height:120px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    border:1px solid #3a3350; }
+  .grave { width:44px; height:34px; background:#5a5470; border-radius:20px 20px 4px 4px; position:relative; }
+  .grave::after { content:"RIP"; position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; font-size:9px; color:#14101c; font-weight:700; }
+  .plot.owned .grave { background:#8d86a8; }
+  .bar { width:100%; height:6px; background:#14101c; border-radius:3px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--green); width:0%; }
+  .plot.open { cursor:pointer; }
+  .plot.open.cant { opacity:.55; cursor:default; }
+  .buylabel { color:var(--gold); font-weight:700; font-size:13px; }
+  .plot.locked .grave { opacity:.35; }
+  .map { display:flex; flex-direction:column; align-items:flex-start; margin-bottom:12px;
+    background:#1d3a5f; padding:12px 8px; border-radius:14px; }  /* Civ5-style board on a sea */
+  .hexrow { display:flex; }
+  .hexrow + .hexrow { margin-top:-10.39px; } /* honeycomb: rows overlap by exactly 1/4 height */
+  /* row horizontal offset is set inline per row (JS) so odd rows sit exactly half a hex right */
+  .hex { width:36px; height:41.57px; border:none; padding:0; cursor:pointer; flex:none;
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    background:#7a9a56; color:#14101c; font-weight:800; font-size:13px;
+    display:flex; align-items:center; justify-content:center;
+    /* solid black border: clip-path clips real borders, so build it from 8 drop-shadows */
+    --bord: drop-shadow(1.5px 0 0 #000) drop-shadow(-1.5px 0 0 #000)
+      drop-shadow(0 1.5px 0 #000) drop-shadow(0 -1.5px 0 #000)
+      drop-shadow(1.06px 1.06px 0 #000) drop-shadow(-1.06px 1.06px 0 #000)
+      drop-shadow(1.06px -1.06px 0 #000) drop-shadow(-1.06px -1.06px 0 #000);
+    filter:var(--bord); }
+  .hex.poi { font-size:9px; }
+  .hex.t-plains { color:#3f5a2e; }
+  .hex.t-forest { background:#3e6b33; color:#cfe3c0; }
+  .hex.t-rock { background:#8d8578; color:#4a453c; cursor:default; }
+  .hex.t-road { background:#6b6258; color:#38322b; }
+  .hex.t-river { background:#16305a; color:#7fa8d0; cursor:default; }
+  .hex.t-bridge { background:#8a6b45; color:#33291c; }
+  .hex.t-plains.scouted { background:#5d7a44; }
+  .hex.t-forest.scouted { background:#2e5226; color:#cfc8bd; }
+  .hex.t-road.scouted { background:#544d45; }
+  .hex.t-bridge.scouted { background:#6f563a; }
+  .hex.fog { background:#0d0a14; cursor:default; }   /* unrevealed: black fog tile */
+  .hex.poi { background:#6b4f8f; color:var(--gold); }
+  .hex.poi.locked { opacity:.55; }
+  .hex.poi.target { background:var(--gold); color:#14101c;
+    filter:var(--bord) drop-shadow(0 0 6px var(--gold)); }
+  .hex.poi.conquered { background:#4a9e4a; color:#14101c; }
+  .hex.horde { filter:var(--bord) drop-shadow(0 0 7px var(--green)); }
+  .hex.horde.poi, .hex.horde.poi.conquered { background:#4a9e4a; }
+  .legend { color:var(--dim); font-size:11px; text-align:center; margin:-6px 0 10px; }
+  #attackBtn { background:var(--green); border:none; color:#14101c; border-radius:10px;
+    padding:10px 14px; font-weight:700; font-size:15px; }
+  #autoBtn { width:100%; margin-bottom:10px; }
+  #autoBtn.on { background:var(--green); color:#14101c; border-color:var(--green); }
+  .boost { background:var(--panel); border:1px solid #3a3350; border-radius:14px;
+    padding:12px; margin-bottom:10px; display:flex; align-items:center; gap:10px; }
+  .boost .info { flex:1; } .boost .info small { color:var(--dim); display:block; }
+  .boost button { background:var(--gold); border:none; color:#14101c; border-radius:10px;
+    padding:10px 14px; font-weight:700; }
+  .hint { color:var(--dim); font-size:13px; margin:0 0 12px; }
+  .sendrow, .allocrow { display:flex; align-items:center; gap:8px; background:var(--panel);
+    border-radius:14px; padding:10px 12px; margin-bottom:12px; flex-wrap:wrap; }
+  .sendrow button, .allocrow button { background:#14101c; border:1px solid #3a3350; color:var(--ink);
+    border-radius:10px; padding:10px 12px; font-weight:700; font-size:15px; }
+  .allocrow b { color:var(--green); min-width:30px; text-align:center; }
+  .bgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-bottom:12px; }
+  .cell { height:34px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:12px; background:#2a2340; }
+  .cell.def { background:#7a3b3b; color:#f2d8d8; }
+  .cell.bar { background:#8d8578; }
+  .cell.water { background:#1d3a5f; }
+  .cell.bridge { background:#8a6b45; }
+  .cell.mine { background:#3e6b33; }
+  #chargeBtn { background:var(--green); border:none; color:#14101c; border-radius:10px;
+    padding:10px 18px; font-weight:800; font-size:15px; flex:1; }
+  #retreatBtn { background:var(--panel); border:1px solid #3a3350; color:var(--ink); border-radius:10px;
+    padding:10px 14px; font-weight:700; font-size:15px; }
+  #battleLog { background:#14101c; border-radius:12px; padding:10px 12px; min-height:44px;
+    color:var(--dim); font-size:14px; margin-top:6px; }
+  #battleLog b { color:var(--gold); }
+  #sendCount { font-weight:800; color:var(--green); min-width:44px; text-align:center; }
+  #log { background:#14101c; border-radius:12px; padding:10px 12px; min-height:44px;
+    color:var(--dim); font-size:14px; margin-top:6px; }
+  #log b { color:var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zombie Invasion</h1>
+  <span class="stat">Souls <b id="souls">0</b></span>
+  <span class="stat">Horde <i id="horde">0</i></span>
+  <span class="stat">Brain <i id="tokens">0</i></span>
+</header>
+<nav>
+  <button id="tabGraveyard" class="active">Graveyard (idle)</button>
+  <button id="tabRaid">Raid (battle)</button>
+  <button id="tabBoost">Boost lab</button>
+  <button id="tabEternal">Eternal</button>
+  <button id="tabBattle">Battle</button>
+</nav>
+<main>
+  <section id="viewGraveyard" class="view active">
+    <div class="grid" id="plots"></div>
+  </section>
+  <section id="viewRaid" class="view">
+    <button id="autoBtn" class="btn">Auto scout: OFF</button>
+    <div id="map" class="map"></div>
+    <div class="legend">· plains 1 · ♣ forest 2 · ▲ rock · ═ road 0 (free) · ≈ river · ♦ bridge 1 · letters = places · green glow = horde</div>
+    <div class="sendrow">
+      <span>Send</span>
+      <button data-d="-10">−10</button><button data-d="-1">−1</button>
+      <span id="sendCount">0</span>
+      <button data-d="1">+1</button><button data-d="10">+10</button><button data-d="max">ALL</button>
+      <button id="attackBtn">Attack place</button>
+    </div>
+    <div id="log">Tap a hex to march your horde there (moving costs zombies; roads are free). March next to a place, tap it to target, then Attack place to open its battle page. Auto scout only explores safe ground.</div>
+  </section>
+  <section id="viewBoost" class="view">
+    <p class="hint">Spend souls to boost your zombies. Boosts apply to both other modes.</p>
+    <div id="boosts"></div>
+  </section>
+  <section id="viewEternal" class="view">
+    <p class="hint">Brain Tokens are permanent. Rise Again resets this run and awards tokens from the souls you earned. Permanent upgrades survive every reset.</p>
+    <div id="eternal"></div>
+  </section>
+  <section id="viewBattle" class="view">
+    <div id="battle"></div>
+    <div id="battleAlloc" class="allocrow">
+      <span>Fighters</span>
+      <button data-role="fighters" data-d="-1">−</button><b id="alF">0</b><button data-role="fighters" data-d="1">+</button>
+      <span>Sappers</span>
+      <button data-role="sappers" data-d="-1">−</button><b id="alS">0</b><button data-role="sappers" data-d="1">+</button>
+      <span>Runners</span>
+      <button data-role="runners" data-d="-1">−</button><b id="alR">0</b><button data-role="runners" data-d="1">+</button>
+    </div>
+    <div class="sendrow">
+      <button id="chargeBtn">Charge!</button>
+      <button id="retreatBtn">Retreat</button>
+    </div>
+    <div id="battleLog">Assign your zombies to tasks, then charge.</div>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>

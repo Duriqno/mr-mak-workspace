@@ -93,39 +93,39 @@
       "folder": "2026-09-15_arachne-character",
       "steps": [
         {
-          "name": "Version 1 \u00b7 Creature concepts",
+          "name": "Version 1 · Creature concepts",
           "path": "report.html"
         },
         {
-          "name": "Version 2 \u00b7 A stronger premise",
+          "name": "Version 2 · A stronger premise",
           "path": "report_v2.html"
         },
         {
-          "name": "Version 3 \u00b7 Four directions",
+          "name": "Version 3 · Four directions",
           "path": "report_v3.html"
         },
         {
-          "name": "Version 4 \u00b7 Targeted refinement",
+          "name": "Version 4 · Targeted refinement",
           "path": "report_v4.html"
         },
         {
-          "name": "Version 5 \u00b7 Arachne exploration",
+          "name": "Version 5 · Arachne exploration",
           "path": "report_v5.html"
         },
         {
-          "name": "Version 6 \u00b7 Style refinement",
+          "name": "Version 6 · Style refinement",
           "path": "report_v6.html"
         },
         {
-          "name": "Version 7 \u00b7 The mixed direction",
+          "name": "Version 7 · The mixed direction",
           "path": "report_v7.html"
         },
         {
-          "name": "Version 8 \u00b7 A coherent queen",
+          "name": "Version 8 · A coherent queen",
           "path": "report_v8.html"
         },
         {
-          "name": "Version 9 \u00b7 Palette studies",
+          "name": "Version 9 · Palette studies",
           "path": "report_v9.html"
         },
         {
@@ -136,6 +136,69 @@
       "status": "active",
       "pinned": false,
       "sample": true
+    },
+    {
+      "id": "scrap-mobile-games",
+      "title": "15 Scrap Mobile Games",
+      "description": "Fifteen small, funny mobile game concepts in one card. Pick the funniest and turn it into a playable prototype.",
+      "type": "group",
+      "category": "project",
+      "created": "2026-12-06",
+      "updated": "2026-12-06",
+      "folder": "2026-12-06_scrap-mobile-games",
+      "steps": [
+        {
+          "name": "15 game ideas",
+          "path": "report.html"
+        },
+        {
+          "name": "15 zombie ideas",
+          "path": "zombies.html"
+        },
+        {
+          "name": "20 2D-friendly ideas",
+          "path": "2d-friendly.html"
+        },
+        {
+          "name": "20 zombie 2D ideas",
+          "path": "zombies-2d.html"
+        },
+        {
+          "name": "50 zombie 2D ideas (pick one)",
+          "path": "50-zombie-2d.html"
+        },
+        {
+          "name": "Zombie Bowling prototype",
+          "path": "../../projects/scrap-mobile-games/zombie-bowling/index.html"
+        },
+        {
+          "name": "Zombie Invasion prototype",
+          "path": "../../projects/scrap-mobile-games/zombie-invasion/index.html"
+        },
+        {
+          "name": "Zombie Invasion long-term progression ideas",
+          "path": "../../projects/scrap-mobile-games/zombie-invasion/PROGRESSION.md"
+        },
+        {
+          "name": "Zombie Invasion raid map rework ideas (15)",
+          "path": "../../projects/scrap-mobile-games/zombie-invasion/MAP_IDEAS.md"
+        },
+        {
+          "name": "Zombie RTS open-map prototype",
+          "path": "../../projects/scrap-mobile-games/zombie-rts-map/index.html"
+        },
+        {
+          "name": "Zombie RTS grave upgrade ideas (15) + reward tiers",
+          "path": "../../projects/scrap-mobile-games/zombie-rts-map/GRAVES_IDEAS.md"
+        },
+        {
+          "name": "Zombie RTS lab upgrade ideas (20)",
+          "path": "../../projects/scrap-mobile-games/zombie-rts-map/LAB_IDEAS.md"
+        }
+      ],
+      "status": "active",
+      "pinned": false,
+      "defaultStep": 0
     }
   ]
 }

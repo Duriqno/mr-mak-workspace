@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Zombie RTS — Open Map</title>
+<style>
+  :root { --bg:#14101c; --panel:#201a2e; --ink:#e8e3d8; --dim:#9a92b0; --green:#7fae4c; --gold:#c9a86a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family: system-ui, sans-serif; height:100%; overflow:hidden; }
+  header { position:sticky; top:0; background:var(--panel); padding:10px 14px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; z-index:3; }
+  header h1 { font-size:16px; margin:0; flex:1 1 100%; }
+  .stat { background:#14101c; border-radius:10px; padding:6px 12px; font-weight:600; font-size:14px; }
+  .stat b { color:var(--green); } .stat i { color:var(--gold); font-style:normal; }
+  nav { display:flex; gap:8px; padding:8px 14px 0; }
+  nav button { background:var(--panel); color:var(--ink); border:1px solid #3a3350;
+    border-radius:12px; padding:10px 16px; font-size:14px; font-weight:700; }
+  nav button.active { background:var(--green); color:#14101c; border-color:var(--green); }
+  .view { display:none; } .view.active { display:block; }
+  #viewHome { padding:12px 14px 40px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .plot { background:var(--panel); border-radius:14px; padding:10px; min-height:110px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    border:1px solid #3a3350; }
+  .grave { width:44px; height:34px; background:#5a5470; border-radius:20px 20px 4px 4px; position:relative; }
+  .grave::after { content:"RIP"; position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; font-size:9px; color:#14101c; font-weight:700; }
+  .plot.owned .grave { background:#8d86a8; }
+  .plot.locked .grave { opacity:.35; }
+  .plot.open { cursor:pointer; }
+  .plot.open.cant { opacity:.55; cursor:default; }
+  .buylabel { color:var(--gold); font-weight:700; font-size:12px; }
+  .bar { width:100%; height:6px; background:#14101c; border-radius:3px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--green); width:0%; }
+  .hint { color:var(--dim); font-size:13px; margin:0 0 12px; }
+  #viewMap { position:absolute; top:128px; left:0; right:0; bottom:0; }
+  #view { position:absolute; top:0; left:0; right:0; bottom:150px; overflow:hidden;
+    touch-action:none; cursor:grab; background:#0f2a1d; }
+  #world { position:absolute; left:0; top:0;
+    background:
+      repeating-linear-gradient(0deg, rgba(127,174,76,.07) 0 2px, transparent 2px 80px),
+      repeating-linear-gradient(90deg, rgba(127,174,76,.07) 0 2px, transparent 2px 80px),
+      #17352a; }
+  .base { position:absolute; width:48px; height:48px; border-radius:10px; background:#5a5470;
+    border:3px solid var(--gold); display:flex; flex-direction:column; align-items:center;
+    justify-content:center; z-index:2; }
+  .base .rip { font-size:11px; font-weight:800; color:#14101c; }
+  .base small { font-size:7px; color:var(--ink); font-weight:700; }
+  .poi { position:absolute; width:40px; height:40px; border-radius:50%; background:#6b4f8f;
+    border:2px solid #000; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer; z-index:2; }
+  .poi span { font-size:11px; font-weight:800; color:var(--gold); }
+  .poi small { font-size:6.5px; color:var(--ink); max-width:60px; overflow:hidden; white-space:nowrap; }
+  .poi.t-loot { background:#3e6b33; }
+  .poi.t-loot span { color:#e8e3d8; }
+  .poi.conquered { background:#4a9e4a; }
+  .poi.conquered span { color:#14101c; }
+  .poi.sel { border-color:var(--gold); box-shadow:0 0 10px var(--gold); }
+  .squad { position:absolute; width:24px; height:24px; border-radius:50%; background:var(--green);
+    border:2px solid #000; color:#14101c; font-size:10px; font-weight:800; z-index:2;
+    display:flex; align-items:center; justify-content:center; }
+  .squad.ready { background:var(--gold); width:30px; height:30px; font-size:11px; }
+  .squad.sel { box-shadow:0 0 10px #fff; }
+  .squad::after { content:attr(data-eta); position:absolute; top:22px; left:50%; transform:translateX(-50%);
+    font-size:8px; color:var(--gold); font-weight:700; white-space:nowrap; }
+  #menu { position:absolute; right:8px; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; gap:10px; z-index:4; }
+  #menu button { width:84px; padding:12px 6px; background:var(--panel); color:var(--ink);
+    border:2px solid #3a3350; border-radius:12px; font-weight:800; font-size:12px; line-height:1.2; }
+  #menu button.on { background:var(--green); color:#14101c; border-color:var(--green); }
+  #bottom { position:absolute; left:0; right:0; bottom:0; height:150px; background:var(--panel);
+    padding:10px 14px; z-index:3; display:flex; flex-direction:column; gap:8px; }
+  #viewHome .hint { margin-top:4px; }
+  #panel { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:40px; }
+  #panel .info { flex:1 1 100%; } #panel .info small { color:var(--dim); display:block; }
+  #panel .dim { color:var(--dim); font-size:13px; }
+  #panel button { background:var(--green); border:none; color:#14101c; border-radius:10px;
+    padding:10px 14px; font-weight:800; font-size:14px; }
+  #panel button:disabled { opacity:.4; }
+  .draftrow { display:flex; gap:6px; align-items:center; width:100%; flex-wrap:wrap; }
+  .draftrow .step { background:#14101c; border:1px solid #3a3350; color:var(--ink); }
+  .draftrow .step.on { background:var(--green); color:#14101c; border-color:var(--green); }
+  #draftSize { color:var(--green); min-width:44px; text-align:center; font-size:16px; }
+  .bombbtn { background:var(--panel); border:1px solid #3a3350; color:var(--ink);
+    border-radius:10px; padding:12px 14px; font-weight:700; font-size:13px; width:100%; }
+  .bombbtn:disabled { opacity:.4; }
+  .plotbtns { display:flex; gap:4px; flex-wrap:wrap; justify-content:center; }
+  .pbtn { background:#14101c; border:1px solid #3a3350; color:var(--ink); border-radius:8px;
+    padding:5px 7px; font-size:10px; font-weight:700; }
+  .pbtn:disabled { opacity:.4; }
+  #log { background:#14101c; border-radius:10px; padding:8px 10px; color:var(--dim);
+    font-size:13px; min-height:34px; overflow:hidden; }
+  #log b { color:var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zombie RTS — Open Map</h1>
+  <span class="stat">Souls <b id="souls">0</b></span>
+  <span class="stat">Army <i id="army">0</i></span>
+  <span class="stat">Squads out <i id="marching">0</i></span>
+</header>
+<nav>
+  <button id="tabHome" class="active">Home (graves)</button>
+  <button id="tabMap">Map</button>
+  <button id="tabLab">Lab</button>
+</nav>
+<section id="viewHome" class="view active">
+  <p class="hint">Tap a plot to buy a grave with souls. Each owned grave pops +1 zombie every 5s (Strong once the lab unlocks the breed). Bigger squads march slower.</p>
+  <div class="grid" id="plots"></div>
+  <h2 style="font-size:14px;margin:16px 0 8px;">Graveyard upgrades</h2>
+  <div id="homeUp"></div>
+  <h2 style="font-size:14px;margin:16px 0 8px;">Daily quests</h2>
+  <div id="quests"></div>
+  <h2 style="font-size:14px;margin:16px 0 8px;">Bomb factory</h2>
+  <div id="train"></div>
+</section>
+<section id="viewLab" class="view">
+  <p class="hint">Spend souls to search for upgrades (8s research each). Upgrades apply everywhere.</p>
+  <div id="lab" style="padding:0 14px;"></div>
+</section>
+<section id="viewMap" class="view">
+  <div id="view">
+    <div id="world"></div>
+    <div id="menu">
+      <button id="menuCreate">Create<br>army</button>
+      <button id="menuSelect">Select<br>army</button>
+    </div>
+  </div>
+  <div id="bottom">
+    <div id="panel"></div>
+    <div id="log">Drag to pan. Menu on the right: create an army, then tap a point on the map to send it.</div>
+  </div>
+</section>
+<script src="game.js"></script>
+</body>
+</html>
